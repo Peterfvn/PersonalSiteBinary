@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{ Peterfvn } scene prototype</title>
+<style>
+  :root { --bg:#0e0e0e; --line:#e6e6e6; --muted:#8a8a8a; --accent:#1D9E75; }
+  html,body { margin:0; background:var(--bg); color:var(--line); font-family: ui-sans-serif, system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 32px 20px; }
+  #btns { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  button { background:transparent; color:var(--line); border:1px solid #3a3a3a; border-radius:8px; padding:7px 12px; font: 13px ui-monospace, Menlo, monospace; cursor:pointer; }
+  button:hover { border-color:#666; }
+  button[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
+  #replay { margin-left:auto; }
+  canvas { width:100%; height:300px; display:block; }
+</style>
+</head>
+<body>
+<main>
+<div id="btns">
+<button data-s="name" aria-pressed="true">{ name }</button>
+<button data-s="ml" aria-pressed="false">ML &amp; data</button>
+<button data-s="tree" aria-pressed="false">Compilers: tree</button>
+<button data-s="code" aria-pressed="false">Compilers: code</button>
+<button data-s="sys" aria-pressed="false">Systems</button>
+<button data-s="hw" aria-pressed="false">Hardware</button>
+<button id="replay">Replay intro</button>
+</div>
+<canvas id="cv" role="img" aria-label="The name Peterfvn being typed between curly braces"></canvas>
+</main>
+<script>
+// ---------------------------------------------------------------
+// { Peterfvn } scene prototype
+// Each scene is a line drawing. Switching scenes breaks the current
+// drawing into flying bits, which rebuild the next drawing as they land.
+// Each scene then runs its own idle animation.
+// ---------------------------------------------------------------
+const W = 680, H = 300;   // logical canvas size
+const S = 2;              // offscreen supersampling
+const C = 5;              // size of one "bit" cell in logical px
+const css = getComputedStyle(document.documentElement);
+const lineCol = css.getPropertyValue('--line').trim() || '#e6e6e6';
+const accent  = css.getPropertyValue('--accent').trim() || '#1D9E75';
+
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), dpr = window.devicePixelRatio || 1;
+function fit(){ const w = cv.clientWidth; cv.width = w*dpr; cv.height = H*dpr; ctx.setTransform(dpr*w/W, 0, 0, dpr, 0, 0); }
+fit(); addEventListener('resize', fit);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const R = Math.random;
+const ease = u => u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2)/2;
+const ramp = (t, a, b) => Math.max(0, Math.min(1, (t - a)/(b - a)));
+const bit = () => R() < .5 ? '0' : '1';
+function circ(g, x, y, r, fill){ g.beginPath(); g.arc(x, y, r, 0, 7); fill ? g.fill() : g.stroke(); }
+function line(g, a, b, c, d){ g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
+function mono(g, px){ g.font = px + 'px ui-monospace, Menlo, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; }
+// Several scenes are authored in a 200x120 sketch space, scaled 2.4x and centered.
+function sk(g){ g.translate(W/2 - 240, H/2 - 144); g.scale(2.4, 2.4); }
+const X = x => W/2 - 240 + x*2.4, Y = y => H/2 - 144 + y*2.4;
+const NAMEFONT = '600 66px ui-monospace, Menlo, monospace';
+
+// --- geometry -----------------------------------------------------
+const L = [130, 265, 405, 545].map((x, i) => { const n = [3, 5, 5, 2][i]; return Array.from({length: n}, (_, j) => [x, H/2 + (j - (n - 1)/2)*52]); });
+const E = []; for (let i = 0; i < 3; i++) L[i].forEach((a, ai) => L[i+1].forEach((b, bi) => E.push({a, b, na: i*10 + ai, nb: (i+1)*10 + bi, sp: 0.6 + R()*1.2, ph: R()*6.28})));
+const dropable = []; for (let i = 0; i < 3; i++) L[i].forEach((_, j) => dropable.push(i*10 + j));
+
+function projT(a){ // 4D hypercube vertices, rotated in the x-w plane by a, projected to 2D
+  const b = 0.42, c = 0.55, P = [];
+  for (let i = 0; i < 16; i++){
+    let [x, y, z, w] = [0, 1, 2, 3].map(j => (i >> j) & 1 ? 1 : -1);
+    const ca = Math.cos(a), sa = Math.sin(a); [x, w] = [x*ca - w*sa, x*sa + w*ca];
+    const cb = Math.cos(b), sb = Math.sin(b); [y, z] = [y*cb - z*sb, y*sb + z*cb];
+    const cc = Math.cos(c), sc = Math.sin(c); [x, z] = [x*cc - z*sc, x*sc + z*cc];
+    const k4 = 3/(3 - w*0.9); x *= k4; y *= k4; z *= k4;
+    const k3 = 5/(5 - z); P.push([W/2 + x*k3*46, H/2 + y*k3*46]);
+  }
+  return P;
+}
+
+let tips = [];
+function br(g, x, y, len, ang, d, t, amp){
+  if (!d) return;
+  const a = ang + amp*0.035*Math.sin(t*1.3 + (9 - d)*0.6);
+  const x2 = x + len*Math.cos(a), y2 = y + len*Math.sin(a);
+  g.lineWidth = d*0.22; line(g, x, y, x2, y2);
+  if (d === 1) tips.push([X(x2), Y(y2)]);
+  br(g, x2, y2, len*0.72, a - 0.45, d - 1, t, amp);
+  br(g, x2, y2, len*0.72, a + 0.45, d - 1, t, amp);
+}
+const codeLines = [[70, 35, 118], [82, 48, 138], [82, 61, 126], [94, 74, 134], [70, 87, 96]];
+const traces = []; [-10, 0, 10].forEach(o => { traces.push([[100+o, 42], [100+o, 32], [100+o*3, 18]], [[100+o, 78], [100+o, 88], [100+o*3, 102]], [[82, 60+o], [68, 60+o], [50, 60+o*2.2], [26, 60+o*2.2]], [[118, 60+o], [132, 60+o], [150, 60+o*2.2], [174, 60+o*2.2]]); });
+const tr = traces.map(p => { const q = p.map(([x, y]) => [X(x), Y(y)]); let segs = [], tot = 0; for (let i = 1; i < q.length; i++){ const l = Math.hypot(q[i][0] - q[i-1][0], q[i][1] - q[i-1][1]); segs.push(l); tot += l; } return {q, segs, tot}; });
+function along(T, f){ let d = f*T.tot; for (let i = 0; i < T.segs.length; i++){ if (d <= T.segs[i]){ const u = d/T.segs[i], a = T.q[i], b = T.q[i+1]; return [a[0] + (b[0] - a[0])*u, a[1] + (b[1] - a[1])*u]; } d -= T.segs[i]; } return T.q[T.q.length - 1]; }
+
+let fx = [];
+// --- scenes: draw(g, t) is the line drawing at idle time t (t=0 = resting image);
+//     over(g, t, dt) draws idle effects on top.
+const defs = {
+  name: {
+    label: 'Line drawing of the name Peterfvn in braces',
+    draw: g => { g.font = NAMEFONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('{ Peterfvn }', W/2, H/2); },
+    over: (g, t, dt) => { // bits float off the letters and drop back; cursor blinks
+      const cells = scene('name').cells;
+      if (t > 0.8 && R() < dt*14) fx.push({c: cells[R()*cells.length | 0], t0: t, dur: 1.6 + R(), dx: (R() - .5)*24, ch: bit()});
+      mono(g, 10);
+      fx = fx.filter(p => { const u = (t - p.t0)/p.dur; if (u >= 1) return false; g.clearRect(p.c[0], p.c[1], C, C); const s = Math.sin(Math.PI*u); g.fillStyle = accent; g.fillText(p.ch, p.c[0] + C/2 + p.dx*s, p.c[1] + C/2 - 20*s); return true; });
+      g.font = NAMEFONT; const w = g.measureText('{ Peterfvn }').width;
+      if ((t % 1) < 0.55){ g.fillStyle = accent; g.fillRect(W/2 + w/2 + 10, H/2 - 28, 4, 56); }
+    }
+  },
+  ml: {
+    label: 'Line drawing of a neural network with weights shimmering and nodes dropping out',
+    draw: (g, t) => { // training shimmer + dropout
+      t = t || 0; const amp = ramp(t, 0, 1.5), per = 2.6, cyc = Math.floor(t/per), dp = (t % per)/per;
+      const drop = t > 1.2 ? dropable[(cyc*7 + 3) % dropable.length] : -1;
+      const f = dp < 0.7 ? 1 - 0.75*Math.sin(Math.PI*dp/0.7) : 1;
+      for (const e of E){ const s = Math.sin(t*e.sp + e.ph); g.lineWidth = 1.5*(1 + amp*0.55*s); g.globalAlpha = (1 - amp*0.3*(0.5 - 0.5*s))*((e.na === drop || e.nb === drop) ? f : 1); line(g, e.a[0], e.a[1], e.b[0], e.b[1]); }
+      g.globalAlpha = 1; g.globalCompositeOperation = 'destination-out'; L.flat().forEach(p => circ(g, p[0], p[1], 17, 1)); g.globalCompositeOperation = 'source-over';
+      g.lineWidth = 3;
+      L.forEach((lay, i) => lay.forEach((p, j) => { const isD = i*10 + j === drop; g.globalAlpha = isD ? f : 1; if (isD && f < 0.9) g.setLineDash([4, 5]); circ(g, p[0], p[1], 15, 0); g.setLineDash([]); }));
+      g.globalAlpha = 1;
+    },
+    over: () => {}
+  },
+  tree: {
+    label: 'Line drawing of a branching parse tree swaying, with bits falling like leaves',
+    draw: (g, t) => { tips = []; sk(g); br(g, 100, 116, 29, -Math.PI/2, 9, t || 0, ramp(t || 0, 0, 2)); },
+    over: (g, t, dt) => {
+      if (t > 0.8 && R() < dt*5 && tips.length) fx.push({x: tips[R()*tips.length | 0], t0: t, ch: bit(), ph: R()*6});
+      mono(g, 10); g.fillStyle = accent;
+      fx = fx.filter(p => { const a = t - p.t0; if (a > 3) return false; g.globalAlpha = Math.min(1, a*4)*(1 - a/3); g.fillText(p.ch, p.x[0] + Math.sin(a*2 + p.ph)*8, p.x[1] + a*26 + a*a*6); return true; });
+      g.globalAlpha = 1;
+    }
+  },
+  code: {
+    label: 'Line drawing of a block of code in curly braces with a stepping highlight',
+    draw: g => { sk(g); g.lineWidth = 1.3; g.stroke(new Path2D('M60 15Q45 15 45 30L45 50Q45 60 35 60Q45 60 45 70L45 90Q45 105 60 105M140 15Q155 15 155 30L155 50Q155 60 165 60Q155 60 155 70L155 90Q155 105 140 105')); g.lineWidth = 2.2; codeLines.forEach(([x1, y, x2]) => line(g, x1, y, x2, y)); },
+    over: (g, t) => {
+      if (t < 0.5) return; const a = ramp(t, 0.5, 1), i = Math.floor((t - 0.5)/0.9) % 5, [x1, y, x2] = codeLines[i];
+      g.fillStyle = accent; g.globalAlpha = 0.16*a; g.beginPath(); g.roundRect(X(60), Y(y - 5.5), 2.4*88, 2.4*11, 6); g.fill();
+      g.globalAlpha = a; if (((t - 0.5) % 0.9) < 0.5) g.fillRect(X(x2 + 4), Y(y - 4.5), 3, 2.4*9); g.globalAlpha = 1;
+    }
+  },
+  sys: {
+    label: 'Line drawing of a 4D hypercube rotating, with messages passing between nodes',
+    draw: (g, t) => { const P = projT((t || 0)*0.45); g.lineWidth = 1.5; for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++){ const o = i ^ (1 << j); if (o > i){ g.globalAlpha = j === 3 ? 0.75 : 1; line(g, P[i][0], P[i][1], P[o][0], P[o][1]); } } g.globalAlpha = 1; P.forEach(p => circ(g, p[0], p[1], 3, 1)); },
+    over: (g, t) => { // hypercube all-reduce: exchange along one dimension at a time
+      if (t < 0.8) return; const P = projT(t*0.45), cyc = (t - 0.8)/1.1, j = Math.floor(cyc) % 4, f = ease(cyc % 1);
+      g.fillStyle = accent;
+      for (let i = 0; i < 16; i++){ const o = i ^ (1 << j); if (o > i){ circ(g, P[i][0] + (P[o][0] - P[i][0])*f, P[i][1] + (P[o][1] - P[i][1])*f, 2.6, 1); circ(g, P[o][0] + (P[i][0] - P[o][0])*f, P[o][1] + (P[i][1] - P[o][1])*f, 2.6, 1); } }
+      if (f > 0.85){ g.globalAlpha = (1 - f)/0.15; P.forEach(p => circ(g, p[0], p[1], 5, 1)); g.globalAlpha = 1; }
+    }
+  },
+  hw: {
+    label: 'Line drawing of a chip with signals pulsing out along its traces',
+    draw: g => { sk(g); g.lineWidth = 1.3; g.strokeRect(82, 42, 36, 36); g.lineWidth = 0.7; g.strokeRect(90, 50, 20, 20); g.lineWidth = 0.85; traces.forEach(p => { g.beginPath(); g.moveTo(...p[0]); p.slice(1).forEach(q => g.lineTo(...q)); g.stroke(); circ(g, ...p[p.length - 1], 2.4, 0); }); },
+    over: (g, t) => {
+      if (t < 0.5) return; const a = ramp(t, 0.5, 1); g.fillStyle = accent;
+      tr.forEach((T, k) => { const ph = ((t - 0.5)*0.45 + k*0.29) % 1; g.globalAlpha = a; if (ph < 0.8){ const [x, y] = along(T, ease(ph/0.8)); circ(g, x, y, 2.6, 1); } else { const e = T.q[T.q.length - 1]; g.globalAlpha = a*(1 - (ph - 0.8)/0.2); circ(g, e[0], e[1], 5.8, 1); } });
+      g.globalAlpha = a*(0.1 + 0.08*Math.sin(t*2.4)); g.fillRect(X(90), Y(50), 48, 48); g.globalAlpha = 1;
+    }
+  }
+};
+
+// --- sampling a drawing into bit cells ---------------------------
+function build(fn){
+  const o = document.createElement('canvas'); o.width = W*S; o.height = H*S;
+  const g = o.getContext('2d', {willReadFrequently: true}); g.scale(S, S);
+  g.strokeStyle = g.fillStyle = lineCol; g.lineCap = 'round'; g.lineJoin = 'round'; fn(g);
+  const d = g.getImageData(0, 0, W*S, H*S).data, cells = [], cs = C*S, RW = W*S;
+  for (let cy = 0; cy < H; cy += C) for (let cx = 0; cx < W; cx += C){
+    let hit = false; const px = cx*S, py = cy*S;
+    for (let y = py; y < py + cs && !hit; y++) for (let x = px; x < px + cs; x++) if (d[(y*RW + x)*4 + 3] > 10){ hit = true; break; }
+    if (hit) cells.push([cx, cy]);
+  }
+  return {img: o, cells};
+}
+const cache = {}; function scene(k){ return cache[k] || (cache[k] = build(g => defs[k].draw(g, 0))); }
+function layer(){ const c = document.createElement('canvas'); c.width = W*S; c.height = H*S; return c; }
+const srcL = layer(), tgtL = layer(), sg = srcL.getContext('2d'), tg = tgtL.getContext('2d');
+
+let P = [], t0 = 0, active = false, shown = null, to = null, landT = 0, last = 0;
+
+// --- typed intro ---------------------------------------------------
+const NAME = 'Peterfvn'; let intro = false, introT = 0, keyT = [];
+function setPressed(k){ document.querySelectorAll('#btns button[data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === k ? 'true' : 'false')); }
+function startIntro(){ intro = true; introT = performance.now(); active = false; shown = null; fx = []; sg.clearRect(0, 0, W*S, H*S); tg.clearRect(0, 0, W*S, H*S); let t = 0.75; keyT = []; for (let i = 0; i < NAME.length; i++){ t += 0.09 + R()*0.11; keyT.push(t); } setPressed('name'); cv.setAttribute('aria-label', 'The name Peterfvn being typed between curly braces'); }
+function endIntro(now){ intro = false; shown = 'name'; landT = now - 0.8; cv.setAttribute('aria-label', defs.name.label); }
+function drawIntro(g, t, now){
+  const bracesT = 0.35;
+  if (t < bracesT){ if ((t % 0.6) < 0.35){ g.fillStyle = accent; g.fillRect(W/2 - 2, H/2 - 28, 4, 56); } return; }
+  let n = 0; while (n < keyT.length && t >= keyT[n]) n++;
+  const typed = NAME.slice(0, n), str = n ? '{ ' + typed + ' }' : '{ }';
+  g.font = NAMEFONT; g.textBaseline = 'middle'; g.textAlign = 'left';
+  const w = g.measureText(str).width, x0 = W/2 - w/2;
+  g.fillStyle = lineCol; g.globalAlpha = ramp(t, bracesT, bracesT + 0.15); g.fillText(str, x0, H/2); g.globalAlpha = 1;
+  if (n){ const age = t - keyT[n-1], cx = x0 + g.measureText('{ ' + typed.slice(0, -1)).width; g.globalAlpha = Math.max(0, 1 - age/0.45); g.fillStyle = accent; g.fillText(typed[n-1], cx, H/2); g.globalAlpha = 1; }
+  const caretX = x0 + g.measureText(n ? '{ ' + typed : '{').width + (n ? 3 : 8);
+  const done = n === NAME.length, blink = done ? ((t - keyT[n-1]) % 0.8) < 0.45 : true;
+  if (blink){ g.fillStyle = accent; g.fillRect(caretX, H/2 - 28, 4, 56); }
+  if (done && t - keyT[n-1] > 1.0) endIntro(now);
+}
+
+// --- transitions -----------------------------------------------------
+function go(k){
+  const now = performance.now(); if (intro) endIntro(now);
+  const base = active ? to : shown; if (k === base) return;
+  let src = null;
+  if (base) src = (!active && !reduce) ? build(g => defs[base].draw(g, (now - landT)/1000)) : scene(base);
+  fx = []; sg.clearRect(0, 0, W*S, H*S); tg.clearRect(0, 0, W*S, H*S); if (src) sg.drawImage(src.img, 0, 0);
+  const B = scene(k).cells;
+  const A = src ? src.cells : Array.from({length: B.length}, () => [R()*W, H + 20 + R()*60]);
+  const n = Math.max(A.length, B.length); P = [];
+  for (let i = 0; i < n; i++){ const a = A[i % A.length], b = B[i % B.length]; P.push({a, b, d: (a[0]/W)*650 + R()*250, dur: 900 + R()*600, mx: a[0] + (R() - .5)*120, my: a[1] + 30 + R()*110, c: bit(), st: 0, real: !!src}); }
+  to = k; active = true; t0 = now; cv.setAttribute('aria-label', defs[k].label);
+  if (reduce){ sg.clearRect(0, 0, W*S, H*S); tg.drawImage(scene(k).img, 0, 0); active = false; shown = k; render(now); }
+}
+function render(now){
+  const dt = Math.min(0.05, (now - last)/1000); last = now; ctx.clearRect(0, 0, W, H);
+  if (intro){ drawIntro(ctx, (now - introT)/1000, now); return; }
+  if (!active && shown && !reduce){
+    const t = (now - landT)/1000;
+    ctx.save(); ctx.strokeStyle = ctx.fillStyle = lineCol; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; defs[shown].draw(ctx, t); ctx.restore();
+    ctx.save(); defs[shown].over(ctx, t, dt); ctx.restore(); return;
+  }
+  const el = now - t0, cs = C*S; mono(ctx, 10); ctx.fillStyle = accent; let done = true;
+  if (active && !reduce){
+    for (const p of P){
+      if (p.st === 2) continue; done = false;
+      if (p.st === 0){ if (el < p.d) continue; p.st = 1; if (p.real) sg.clearRect(p.a[0]*S, p.a[1]*S, cs, cs); }
+      const u = (el - p.d)/p.dur;
+      if (u >= 1){ p.st = 2; tg.drawImage(scene(to).img, p.b[0]*S, p.b[1]*S, cs, cs, p.b[0]*S, p.b[1]*S, cs, cs); continue; }
+      const e = ease(u), q = 1 - e, ax = p.a[0] + C/2, ay = p.a[1] + C/2, bx = p.b[0] + C/2, by = p.b[1] + C/2;
+      if (R() < .15) p.c = p.c === '0' ? '1' : '0';
+      ctx.globalAlpha = u < .08 ? u/.08 : 1;
+      ctx.fillText(p.c, q*q*ax + 2*q*e*p.mx + e*e*bx, q*q*ay + 2*q*e*p.my + e*e*by);
+    }
+    ctx.globalAlpha = 1; if (done){ active = false; shown = to; landT = now; }
+  }
+  ctx.drawImage(srcL, 0, 0, W, H); ctx.drawImage(tgtL, 0, 0, W, H);
+}
+function loop(now){ render(now); requestAnimationFrame(loop); }
+
+document.querySelectorAll('#btns button[data-s]').forEach(b => b.addEventListener('click', () => { setPressed(b.dataset.s); go(b.dataset.s); }));
+document.getElementById('replay').addEventListener('click', () => { if (reduce){ shown = 'name'; tg.clearRect(0, 0, W*S, H*S); tg.drawImage(scene('name').img, 0, 0); render(performance.now()); return; } startIntro(); });
+if (reduce){ shown = 'name'; tg.drawImage(scene('name').img, 0, 0); cv.setAttribute('aria-label', defs.name.label); render(performance.now()); }
+else { startIntro(); last = performance.now(); requestAnimationFrame(loop); }
+</script>
+</body>
+</html>
