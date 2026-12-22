@@ -1,0 +1,69 @@
+/* Home page content under the name: intro lines and the category row. */
+
+.home {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 28px;
+	width: 100%;
+}
+
+.intro-text {
+	text-align: center;
+}
+
+.intro-text p {
+	margin: 0;
+}
+
+.role {
+	font: 400 20px ui-monospace, Menlo, monospace;
+}
+
+#age {
+	font-variant-numeric: tabular-nums;
+}
+
+.interests {
+	font: 400 20px ui-monospace, Menlo, monospace;
+	color: var(--line);
+}
+
+/* Colors for the interest keywords. Swap these while comparing options. */
+.topic-systems {
+	color: #1d9e75;
+}
+
+.topic-software {
+	color: #5b8def;
+}
+
+.topic-ml {
+	color: #e0a458;
+}
+
+.categories {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+}
+
+.category {
+	background: transparent;
+	color: var(--line);
+	border: 1px solid #3a3a3a;
+	border-radius: 8px;
+	padding: 7px 12px;
+	font: 13px ui-monospace, Menlo, monospace;
+	cursor: pointer;
+}
+
+.category:hover {
+	border-color: #666;
+}
+
+.category[aria-pressed='true'] {
+	border-color: var(--accent);
+	color: var(--accent);
+}

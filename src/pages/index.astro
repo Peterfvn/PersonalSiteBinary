@@ -1,10 +1,16 @@
 ---
-// Global stylesheets, in order: base layout first, then the opening overrides.
+// Global stylesheets, in order: base layout, home content, then the opening overrides.
 import '../styles/base.css';
+import '../styles/home.css';
 import '../styles/opening.css';
+import { ageInYears } from '../lib/age';
 
 // The name as real HTML, one span per letter so the opening can type them in.
 const NAME = 'Peterfvn';
+// First render of the age; src/scripts/age.ts keeps it ticking in the browser.
+const age = ageInYears().toFixed(9);
+// Categories in stack order, from silicon up. Web is left out until there is enough for it.
+const CATEGORIES = ['Hardware & Embedded', 'Systems', 'Compilers & Languages', 'Machine Learning & Data'];
 ---
 
 <html lang="en">
@@ -22,11 +28,21 @@ const NAME = 'Peterfvn';
 	</head>
 	<body>
 		<main>
-			<h1 class="name" id="name"><span class="brace">{"{"}</span> <span class="letters"><span class="caret" id="caret" aria-hidden="true"></span>{[...NAME].map((c) => <span class="letter">{c}</span>)}</span> <span class="brace">{"}"}</span></h1>
+			<div class="home">
+				<h1 class="name" id="name"><span class="brace">{"{"}</span> <span class="letters"><span class="caret" id="caret" aria-hidden="true"></span>{[...NAME].map((c) => <span class="letter">{c}</span>)}</span> <span class="brace">{"}"}</span></h1>
+				<div class="after intro-text">
+					<p class="role"><span id="age">{age}</span>-year-old developer.</p>
+					<p class="interests">Interested in <span class="topic topic-systems">Systems</span>, <span class="topic topic-software">Software</span>, and <span class="topic topic-ml">Machine Learning</span></p>
+				</div>
+				<nav class="after categories" aria-label="Categories">
+					{CATEGORIES.map((c) => <button type="button" class="category" aria-pressed="false">{c}</button>)}
+				</nav>
+			</div>
 		</main>
 	</body>
 </html>
 
 <script>
 	import '../scripts/home.ts';
+	import '../scripts/age.ts';
 </script>

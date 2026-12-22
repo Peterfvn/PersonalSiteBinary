@@ -75,4 +75,13 @@ function handoff(nameEl: HTMLElement, caret: HTMLElement): void {
 		],
 		{ duration: T.handoffFor, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' },
 	);
+
+	// The intro text and categories appear under the name once it has landed.
+	document.querySelectorAll<HTMLElement>('.after').forEach((el) => {
+		el.animate([{ opacity: 0 }, { opacity: 1 }], {
+			delay: T.handoffFor * 0.6,
+			duration: 400,
+			fill: 'backwards',
+		});
+	});
 }
