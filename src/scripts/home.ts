@@ -3,6 +3,8 @@
 // top middle, where the static layout (the no-JS page) takes over.
 // Timings are in milliseconds from the start of the opening.
 
+import { startCategories } from './categories';
+
 const T = {
 	bracesAt: 200, // braces fade in
 	bracesFor: 150,
@@ -19,6 +21,8 @@ const root = document.documentElement;
 // Without JS, or with reduced motion, the page is already in its final layout.
 if (root.classList.contains('intro')) {
 	runOpening();
+} else {
+	startCategories();
 }
 
 function runOpening(): void {
@@ -84,4 +88,5 @@ function handoff(nameEl: HTMLElement, caret: HTMLElement): void {
 			fill: 'backwards',
 		});
 	});
+	setTimeout(startCategories, T.handoffFor * 0.6 + 200);
 }

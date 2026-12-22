@@ -4,13 +4,12 @@ import '../styles/base.css';
 import '../styles/home.css';
 import '../styles/opening.css';
 import { ageInYears } from '../lib/age';
+import { CATEGORIES, START, toBits } from '../lib/categories';
 
 // The name as real HTML, one span per letter so the opening can type them in.
 const NAME = 'Peterfvn';
 // First render of the age; src/scripts/age.ts keeps it ticking in the browser.
 const age = ageInYears().toFixed(9);
-// Categories in stack order, from silicon up. Web is left out until there is enough for it.
-const CATEGORIES = ['Hardware & Embedded', 'Systems', 'Compilers & Languages', 'Machine Learning & Data'];
 ---
 
 <html lang="en">
@@ -34,8 +33,13 @@ const CATEGORIES = ['Hardware & Embedded', 'Systems', 'Compilers & Languages', '
 					<p class="role"><span id="age">{age}</span>-year-old developer.</p>
 					<p class="interests">Interested in <span class="topic topic-systems">Systems</span>, <span class="topic topic-software">Software</span>, and <span class="topic topic-ml">Machine Learning</span></p>
 				</div>
+				<div class="after scene"><canvas id="scene" role="img" aria-label="Drawing of a point growing into a rotating four-dimensional hypercube"></canvas></div>
 				<nav class="after categories" aria-label="Categories">
-					{CATEGORIES.map((c) => <button type="button" class="category" aria-pressed="false">{c}</button>)}
+					<p class="category" aria-hidden="true"><span>[</span> <b id="category">{CATEGORIES[START].name}</b> <span>]</span></p>
+					<p class="sr-only" id="category-status" aria-live="polite">{CATEGORIES[START].name}</p>
+					<div class="category-index" id="category-index">
+						{CATEGORIES.map((c, i) => <button type="button" aria-label={c.name} aria-pressed={i === START ? 'true' : 'false'}>{i === START ? toBits(c.short) : c.short}</button>)}
+					</div>
 				</nav>
 			</div>
 		</main>
