@@ -1,0 +1,32 @@
+---
+// Global stylesheets, in order: base layout first, then the opening overrides.
+import '../styles/base.css';
+import '../styles/opening.css';
+
+// The name as real HTML, one span per letter so the opening can type them in.
+const NAME = 'Peterfvn';
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<title>{"{ Peterfvn }"}</title>
+		<!-- Start in the centered opening layout before first paint, unless motion is reduced. -->
+		<script is:inline>
+			if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('intro');
+		</script>
+	</head>
+	<body>
+		<main>
+			<h1 class="name" id="name"><span class="brace">{"{"}</span> <span class="letters"><span class="caret" id="caret" aria-hidden="true"></span>{[...NAME].map((c) => <span class="letter">{c}</span>)}</span> <span class="brace">{"}"}</span></h1>
+		</main>
+	</body>
+</html>
+
+<script>
+	import '../scripts/home.ts';
+</script>

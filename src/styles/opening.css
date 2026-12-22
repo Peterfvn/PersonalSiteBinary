@@ -1,0 +1,42 @@
+/*
+ * Opening sequence styles. The class names are set by src/pages/index.astro
+ * (the `intro` class on <html>) and src/scripts/home.ts (the typing and handoff).
+ * Without the `intro` class, none of these rules apply and the page is the final layout.
+ */
+
+.caret {
+	display: none;
+}
+
+/* Opening: centered, larger, letters and braces hidden until they are typed. */
+.intro main {
+	position: fixed;
+	inset: 0;
+	padding: 0;
+	align-items: center;
+}
+
+.intro .name {
+	font-size: 56px;
+}
+
+.intro .brace,
+.intro .letter {
+	opacity: 0;
+}
+
+.intro .caret {
+	display: inline-block;
+	width: 0.09em;
+	height: 1em;
+	margin-left: 0.04em;
+	vertical-align: -0.12em;
+	background: var(--accent);
+	animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+	50% {
+		opacity: 0;
+	}
+}
