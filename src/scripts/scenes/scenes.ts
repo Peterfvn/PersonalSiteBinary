@@ -1,6 +1,4 @@
-// The four category drawings, each expressed as a list of line segments.
-// The idle animation is the same function evaluated at a later time.
-// The order matches CATEGORIES in src/lib/categories.ts.
+// The category drawings, each a list of line segments that changes with time.
 
 export const W = 680;
 export const H = 300;
@@ -12,11 +10,12 @@ export interface Seg {
 }
 export type Ctx = CanvasRenderingContext2D;
 
-export interface Scene {
+interface Scene {
 	label: string;
-	rest?: number; // when the opening act is over and the drawing is complete (default 0)
-	segs(t: number): Seg[]; // t = idle time in seconds; 0 is the resting drawing
-	over(g: Ctx, t: number): void; // accent effects on top while idle
+	// t is in seconds since the drawing appeared.
+	segs(t: number): Seg[];
+	over?(g: Ctx, t: number): void; // accent effects on top
+	rest?: number; // the t when the drawing is complete, if it builds itself up
 }
 
 export const clamp = (u: number) => Math.max(0, Math.min(1, u));
@@ -24,7 +23,7 @@ const ramp = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
 const ease = (u: number) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
 const seg = (x1: number, y1: number, x2: number, y2: number, w: number, a = 1): Seg => ({ x1, y1, x2, y2, w, a });
 // A filled dot is a tiny line with round caps.
-const dot = (x: number, y: number, r: number, a = 1) => seg(x, y, x + 0.01, y, r * 2, a);
+const dot = (x: number, y: number, r: number) => seg(x, y, x + 0.01, y, r * 2);
 const ring = (x: number, y: number, r: number, w: number, n: number, a = 1) =>
 	Array.from({ length: n }, (_, i) => {
 		const p = (i / n) * Math.PI * 2;
@@ -68,13 +67,12 @@ const chip: Seg[] = [
 	...rect(90, 50, 20, 1.7),
 	...traces.flatMap((p) => [
 		...p.slice(1).map((q, i) => seg(p[i][0], p[i][1], q[0], q[1], 2)),
-		...ring(p[p.length - 1][0], p[p.length - 1][1], 5.8, 2, 14),
+		...ring(...p[p.length - 1], 5.8, 2, 14),
 	]),
 ];
 
 // --- Systems: 4D hypercube ------------------------------------------
-// It builds itself one dimension at a time: point, line, square, cube, tesseract.
-// Every step doubles the nodes. Only then does it start to turn.
+// Builds up one dimension at a time (point, line, square, cube, tesseract), then turns.
 const STEP = 0.45; // seconds per dimension
 const STEP_START = 0.2; // hold on the single point first
 const BUILT = STEP_START + STEP * 4;
@@ -83,7 +81,6 @@ const grown = (t: number, dim: number) => ease(ramp(t, STEP_START + dim * STEP, 
 function cube(t: number): Pt[] {
 	const turning = Math.max(0, t - BUILT);
 	const angle = 0.45 * (turning < 1 ? turning ** 2 / 2 : turning - 0.5); // ease into the rotation
-
 	const rot = (p: number, q: number, r: number): Pt => [p * Math.cos(r) - q * Math.sin(r), p * Math.sin(r) + q * Math.cos(r)];
 	return Array.from({ length: 16 }, (_, i): Pt => {
 		let [x, y, z, w] = [0, 1, 2, 3].map((j): number => ((i >> j) & 1 ? 1 : -1) * grown(t, j));
@@ -165,15 +162,15 @@ export const SCENES: Scene[] = [
 					const o = i ^ (1 << j);
 					if (o > i) out.push(seg(...p[i], ...p[o], 1.5, j === 3 ? 0.75 : 1));
 				}
-			return [...out, ...p.map((q) => dot(q[0], q[1], 3))];
+			return [...out, ...p.map((q) => dot(...q, 3))];
 		},
 		over(g, t) {
 			const p = cube(t);
 			if (t < BUILT + 0.4) {
 				// Nodes light up while they split, then settle.
 				const u = ((t - STEP_START) / STEP) % 1;
-				g.globalAlpha = t < STEP_START || t > BUILT ? 0 : 1 - ramp(u, 0.7, 1);
-				p.forEach((q) => disc(g, q[0], q[1], 4));
+				g.globalAlpha = t < STEP_START || t >= BUILT ? 0 : 1 - ramp(u, 0.7, 1);
+				p.forEach((q) => disc(g, ...q, 4));
 				return;
 			}
 			const cycle = (t - BUILT - 0.4) / 1.1;
@@ -211,10 +208,9 @@ export const SCENES: Scene[] = [
 					const s = Math.sin(t * e.sp + e.ph);
 					return seg(e.a[0], e.a[1], e.b[0], e.b[1], 1.5 * (1 + amp * 0.55 * s), (1 - amp * 0.3 * (0.5 - 0.5 * s)) * (e.from === drop || e.to === drop ? fade : 1));
 				}),
-				...layers.flatMap((lay, i) => lay.flatMap((p, j) => ring(p[0], p[1], 15, 3, 22, i * 10 + j === drop ? fade : 1))),
+				...layers.flatMap((lay, i) => lay.flatMap((p, j) => ring(...p, 15, 3, 22, i * 10 + j === drop ? fade : 1))),
 			];
 		},
-		over() {},
 	},
 ];
 

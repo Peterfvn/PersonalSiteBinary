@@ -1,4 +1,4 @@
-/* Home page content under the name: intro lines, the drawing and its caption. */
+/* Home page content under the name. */
 
 .home {
 	display: flex;
@@ -14,22 +14,27 @@
 
 .intro-text p {
 	margin: 0;
+	text-wrap: balance;
 }
 
-.role {
-	font: 400 20px ui-monospace, Menlo, monospace;
-}
-
-#age {
-	font-variant-numeric: tabular-nums;
-}
-
+.role,
 .interests {
-	font: 400 20px ui-monospace, Menlo, monospace;
-	color: var(--line);
+	font: 20px var(--mono);
 }
 
-/* Colors for the interest keywords. Swap these while comparing options. */
+.intro-text .social-sentence {
+	margin-top: 12px;
+	font: 14px/1.5 var(--mono);
+	color: var(--muted);
+}
+
+.social-sentence a {
+	color: var(--line);
+	text-decoration-color: #5a5a5a;
+	text-underline-offset: 4px;
+	white-space: nowrap;
+}
+
 .topic-systems {
 	color: #1d9e75;
 }
@@ -43,7 +48,7 @@
 }
 
 .scene {
-	width: min(100%, 680px);
+	width: min(100%, 680px, 90svh);
 	aspect-ratio: 680 / 300;
 }
 
@@ -54,7 +59,6 @@
 }
 
 .categories {
-	position: relative;
 	display: grid;
 	justify-items: center;
 	gap: 8px;
@@ -62,9 +66,8 @@
 
 .category {
 	margin: 0;
-	font: 400 26px/1.3 ui-monospace, Menlo, monospace;
+	font: 26px/1.3 var(--mono);
 	color: var(--accent);
-	text-align: center;
 }
 
 .category b {
@@ -72,7 +75,59 @@
 	color: var(--line);
 }
 
-/* Every category on one quiet line. The chosen one is in the caption, so its slot holds bits. */
+.category-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.category-row button {
+	background: none;
+	border: 0;
+	padding: 8px 10px;
+	font: 14px var(--mono);
+	color: var(--muted);
+	cursor: pointer;
+}
+
+.category-row button:hover {
+	color: var(--line);
+}
+
+.category-row .arrow {
+	flex: none;
+	padding: 8px;
+	line-height: 1;
+	transition: translate 0.25s cubic-bezier(0.3, 0.7, 0.2, 1), color 0.25s;
+}
+
+/* Pressed by the mouse, or by the real key (.down). */
+.category-row .arrow:is(.down, :active) {
+	translate: var(--nudge) 0;
+	color: var(--accent);
+	transition-duration: 0s;
+}
+
+#arrow-left {
+	--nudge: -5px;
+}
+
+#arrow-right {
+	--nudge: 5px;
+}
+
+.category-row .arrow[aria-disabled='true'] {
+	opacity: 0.3;
+	cursor: default;
+}
+
+/* Touch screens have no arrow keys to point out. */
+@media (hover: none) and (pointer: coarse), (max-width: 560px) {
+	.category-row .arrow {
+		display: none;
+	}
+}
+
 .category-index {
 	display: flex;
 	flex-wrap: wrap;
@@ -80,26 +135,89 @@
 	gap: 0 4px;
 }
 
-.category-index button {
-	background: none;
-	border: 0;
-	padding: 8px 10px;
-	font: 14px ui-monospace, Menlo, monospace;
-	color: var(--muted);
-	cursor: pointer;
-}
-
-.category-index button:hover {
-	color: var(--line);
-}
-
 .category-index button[aria-pressed='true'] {
 	color: var(--accent);
 	cursor: default;
 }
 
-.category-index button:focus-visible {
+/* All lists share one place, so the page is always as tall as the longest and never jumps. */
+.projects {
+	display: grid;
+	width: min(100%, 680px);
+}
+
+.project-list {
+	grid-area: 1 / 1;
+	visibility: hidden;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font: 14px/1.5 var(--mono);
+	color: var(--muted);
+}
+
+.project-list.shown {
+	visibility: visible;
+}
+
+.project-list li {
+	display: grid;
+	grid-template-columns: 200px 1fr;
+	gap: 0 16px;
+	padding: 6px 0;
+}
+
+.project-list a {
+	color: var(--line);
+	text-decoration: none;
+	justify-self: start;
+}
+
+.out {
+	color: var(--accent);
+}
+
+.project-line {
+	text-wrap: balance;
+}
+
+.shown .project-line {
+	animation: arrive 0.5s;
+}
+
+@keyframes arrive {
+	from {
+		opacity: 0;
+	}
+}
+
+.social-icons {
+	display: flex;
+	justify-content: center;
+	gap: 28px;
+	padding: 0 20px 28px;
+}
+
+.social-icons a {
+	color: var(--muted);
+}
+
+.social-icons svg {
+	display: block;
+	width: 20px;
+}
+
+.home a:hover,
+.social-icons a:hover {
+	color: var(--accent);
+}
+
+:is(a, button):focus-visible {
 	outline: 1px solid var(--accent);
+}
+
+a:focus-visible {
+	outline-offset: 4px;
 }
 
 .sr-only {
@@ -111,8 +229,43 @@
 }
 
 @media (max-width: 560px) {
+	.role,
+	.interests {
+		font-size: min(20px, 4.4vw); /* the age stays on one line */
+	}
+
 	.category {
 		font-size: min(18px, 4.4vw); /* the longest name stays on one line */
 		white-space: nowrap;
+	}
+
+	/* Taller to tap, and narrow enough for one row on small phones. */
+	.category-row button {
+		padding: 12px clamp(4px, 9vw - 24px, 10px);
+	}
+
+	.project-list li {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* A phone on its side: fit the drawing and its name on the first screen. */
+@media (max-height: 500px) {
+	main {
+		padding-top: 16px;
+	}
+
+	.home {
+		gap: 14px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.category-row .arrow {
+		transition: none;
+	}
+
+	.shown .project-line {
+		animation: none;
 	}
 }
