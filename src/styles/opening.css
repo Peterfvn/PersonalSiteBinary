@@ -1,14 +1,9 @@
-/*
- * Opening sequence styles. The class names are set by src/pages/index.astro
- * (the `intro` class on <html>) and src/scripts/home.ts (the typing and handoff).
- * Without the `intro` class, none of these rules apply and the page is the final layout.
- */
+/* The opening sequence, which plays while <html> has the `intro` class. home.ts runs it. */
 
 .caret {
 	display: none;
 }
 
-/* Opening: centered, larger, letters and braces hidden until they are typed. */
 .intro main {
 	position: fixed;
 	inset: 0;
@@ -17,7 +12,7 @@
 }
 
 .intro .name {
-	font-size: 56px;
+	font-size: min(56px, 12vw);
 }
 
 .intro .brace,
@@ -41,7 +36,6 @@
 	}
 }
 
-/* The home content waits for the handoff; home.ts fades it in. */
 .intro .after {
 	display: none;
 }

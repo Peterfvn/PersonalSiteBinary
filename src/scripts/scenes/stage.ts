@@ -1,5 +1,5 @@
-// The canvas that shows one category drawing and decodes it into another:
-// the old drawing turns to bits from the center out, and the bits settle into the new one.
+// Shows one drawing and decodes it into another: the old one turns to bits from the
+// center out, and the bits settle into the new one.
 import { SCENES, W, H, clamp, drawSegs, type Ctx, type Seg } from './scenes';
 
 const CELL = 5; // one bit covers a 5x5 cell of the drawing
@@ -30,7 +30,8 @@ export class Stage {
 	private ctx: Ctx;
 	private layer = offscreen();
 	private transition: Transition | null = null;
-	private landed = performance.now(); // when the shown scene started its idle animation
+	private landed = performance.now(); // when the shown scene's clock was at 0
+	private startAt = SCENES.map(() => 0); // moves past a build-up once it has played to the end
 	private line: string;
 	private accent: string;
 	private reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -42,6 +43,12 @@ export class Stage {
 		this.accent = css.getPropertyValue('--accent').trim();
 		new ResizeObserver(() => this.fit()).observe(canvas);
 		this.fit();
+		// The back button can restore the page without loading it, so replay the build-ups here.
+		addEventListener('pageshow', (e) => {
+			if (!e.persisted) return;
+			this.startAt.fill(0);
+			this.landed = performance.now();
+		});
 		const loop = (now: number) => {
 			this.render(now);
 			requestAnimationFrame(loop);
@@ -50,7 +57,6 @@ export class Stage {
 	}
 
 	go(to: number): void {
-		if (to === (this.transition?.to ?? this.shown)) return;
 		if (this.reduce.matches) {
 			this.transition = null;
 			this.shown = to;
@@ -70,7 +76,7 @@ export class Stage {
 		} else {
 			fromImg = this.raster(SCENES[this.shown].segs((now - this.landed) / 1000));
 		}
-		const toImg = this.raster(SCENES[to].segs(0));
+		const toImg = this.raster(SCENES[to].segs(this.startAt[to]));
 
 		const wave = (c: Cell) => clamp(Math.hypot(c.x - W / 2, c.y - H / 2) / 260) * 450 + R() * 130;
 		const bit = ({ x, y }: Cell, start: number, spread: number): Bit => ({ x, y, start, end: start + 260 + R() * spread });
@@ -84,7 +90,7 @@ export class Stage {
 		const g = this.ctx;
 		if (this.transition && now - this.transition.t0 >= this.transition.total) {
 			this.shown = this.transition.to;
-			this.landed = now;
+			this.landed = now - this.startAt[this.shown] * 1000;
 			this.transition = null;
 		}
 		g.clearRect(0, 0, W, H);
@@ -94,13 +100,15 @@ export class Stage {
 		const tr = this.transition;
 		if (!tr) {
 			const scene = SCENES[this.shown];
+			const rest = scene.rest ?? 0;
 			if (this.reduce.matches) {
-				drawSegs(g, scene.segs(scene.rest ?? 0));
+				drawSegs(g, scene.segs(rest));
 				return;
 			}
 			const t = (now - this.landed) / 1000;
+			if (t >= rest) this.startAt[this.shown] = rest;
 			drawSegs(g, scene.segs(t));
-			scene.over(g, t);
+			scene.over?.(g, t);
 			g.globalAlpha = 1;
 			return;
 		}

@@ -1,10 +1,11 @@
-/* Base layout and palette for the home page. Global, so it loads before src/styles/opening.css. */
+/* Palette and base layout. */
 
 :root {
 	--bg: #0e0e0e;
 	--line: #e6e6e6;
 	--muted: #8a8a8a;
 	--accent: #1d9e75;
+	--mono: ui-monospace, Menlo, monospace;
 }
 
 html,
@@ -15,8 +16,14 @@ body {
 	font-family: ui-sans-serif, system-ui, sans-serif;
 }
 
-main {
+body {
+	display: flex;
+	flex-direction: column;
 	min-height: 100vh;
+}
+
+main {
+	flex: 1;
 	padding: 32px 20px;
 	box-sizing: border-box;
 	display: flex;
@@ -26,7 +33,6 @@ main {
 
 .name {
 	margin: 0;
-	font: 500 28px ui-monospace, Menlo, monospace;
+	font: 500 28px var(--mono);
 	letter-spacing: 0.02em;
-	transform-origin: center;
 }

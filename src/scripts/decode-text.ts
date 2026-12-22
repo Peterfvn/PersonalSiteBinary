@@ -5,17 +5,27 @@ export function decodeText(el: HTMLElement, text: string): () => void {
 		return () => {};
 	}
 	const from = el.textContent ?? '';
-	const t0 = performance.now();
-	let id = 0;
+	const start = performance.now();
+	let frame = 0;
+
 	const step = (now: number) => {
-		const u = Math.max(0, Math.min(1, (now - t0) / 650));
-		const n = Math.round(from.length + (text.length - from.length) * Math.min(1, u * 2));
-		const solid = Math.floor(Math.max(0, (u - 0.3) / 0.7) * text.length);
-		let out = text.slice(0, solid);
-		for (let i = solid; i < n; i++) out += u < 0.25 && i / n > u * 4 ? (from[i] ?? '0') : text[i] === ' ' ? ' ' : Math.random() < 0.5 ? '0' : '1';
-		el.textContent = u < 1 ? out : text;
-		if (u < 1) id = requestAnimationFrame(step);
+		const u = Math.max(0, (now - start) / 650);
+		if (u >= 1) {
+			el.textContent = text;
+			return;
+		}
+		const length = Math.round(from.length + (text.length - from.length) * Math.min(1, u * 2));
+		const settled = Math.floor(Math.max(0, (u - 0.3) / 0.7) * text.length);
+		let out = text.slice(0, settled);
+		for (let i = settled; i < length; i++) {
+			const untouched = u < 0.25 && i / length > u * 4;
+			if (untouched) out += from[i] ?? '0';
+			else if (text[i] === ' ') out += ' ';
+			else out += Math.random() < 0.5 ? '0' : '1';
+		}
+		el.textContent = out;
+		frame = requestAnimationFrame(step);
 	};
-	id = requestAnimationFrame(step);
-	return () => cancelAnimationFrame(id);
+	frame = requestAnimationFrame(step);
+	return () => cancelAnimationFrame(frame);
 }
