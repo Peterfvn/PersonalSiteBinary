@@ -40,3 +40,8 @@
 		opacity: 0;
 	}
 }
+
+/* The home content waits for the handoff; home.ts fades it in. */
+.intro .after {
+	display: none;
+}
