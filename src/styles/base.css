@@ -33,6 +33,11 @@ main {
 
 .name {
 	margin: 0;
-	font: 500 28px var(--mono);
+	font: 500 min(28px, 6.3vw) var(--mono); /* the longest category still fits a phone */
 	letter-spacing: 0.02em;
+	white-space: nowrap;
+}
+
+.name-category {
+	color: var(--accent);
 }
