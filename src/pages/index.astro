@@ -1,0 +1,51 @@
+---
+// Static shell: the final home layout. This is also the no-JS and reduced-motion page.
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<title>{"{ Peterfvn }"}</title>
+	</head>
+	<body>
+		<main>
+			<h1 class="name">{"{ Peterfvn }"}</h1>
+		</main>
+	</body>
+</html>
+
+<style>
+	:root {
+		--bg: #0e0e0e;
+		--line: #e6e6e6;
+		--muted: #8a8a8a;
+		--accent: #1d9e75;
+	}
+
+	html,
+	body {
+		margin: 0;
+		background: var(--bg);
+		color: var(--line);
+		font-family: ui-sans-serif, system-ui, sans-serif;
+	}
+
+	main {
+		min-height: 100vh;
+		padding: 32px 20px;
+		box-sizing: border-box;
+		display: flex;
+		justify-content: center;
+		align-items: flex-start;
+	}
+
+	.name {
+		margin: 0;
+		font: 500 28px ui-monospace, Menlo, monospace;
+		letter-spacing: 0.02em;
+	}
+</style>
