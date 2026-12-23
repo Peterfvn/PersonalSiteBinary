@@ -141,8 +141,13 @@
 
 /* All lists share one place, so the page is always as tall as the longest and never jumps. */
 .projects {
+	position: relative;
 	display: grid;
+	align-items: start;
+	box-sizing: border-box;
 	width: min(100%, 680px);
+	font: 14px/1.5 var(--mono);
+	color: var(--muted);
 }
 
 .project-list {
@@ -151,8 +156,10 @@
 	margin: 0;
 	padding: 0;
 	list-style: none;
-	font: 14px/1.5 var(--mono);
-	color: var(--muted);
+	max-height: 252px;
+	overflow-y: auto;
+	scrollbar-width: none;
+	scroll-padding: 56px; /* a link reached with Tab stops clear of the bits at the edges */
 }
 
 .project-list.shown {
@@ -188,6 +195,101 @@
 	from {
 		opacity: 0;
 	}
+}
+
+/* The box around a list that is too long to fit. project-list.ts runs it. */
+.projects.has-long {
+	padding: 12px 18px;
+	border: 1px solid transparent;
+	margin-bottom: 14px;
+}
+
+.projects.boxed {
+	border-color: #3a3a3a;
+}
+
+.projects.boxed:has(.project-list:focus-visible) {
+	border-color: var(--accent);
+}
+
+.project-list:focus-visible {
+	outline: none; /* the box shows it */
+}
+
+.boxed .project-list {
+	padding-right: 30px;
+}
+
+.projects:not(.boxed) :is(.list-total, .list-rail, .list-more) {
+	display: none;
+}
+
+/* Four lines, one per side: top, right, bottom, left. */
+.list-outline {
+	position: absolute;
+	inset: -1px;
+	opacity: 0;
+	pointer-events: none;
+	--side: linear-gradient(var(--accent) 0 0) no-repeat;
+	background: var(--side) 0 0, var(--side) 100% 0, var(--side) 100% 100%, var(--side) 0 100%;
+}
+
+/* Both labels sit on the border. */
+.list-total,
+.list-more {
+	position: absolute;
+	margin: 0;
+	padding: 0 6px;
+	background: var(--bg);
+	white-space: nowrap;
+}
+
+.list-total {
+	top: 0;
+	left: 12px;
+	translate: 0 -50%;
+}
+
+.list-more {
+	bottom: 0;
+	left: 50%;
+	translate: -50% 50%;
+	border: 0;
+	padding-block: 8px;
+	font: inherit;
+	color: var(--accent);
+	cursor: pointer;
+}
+
+.list-more:hover {
+	color: var(--line);
+}
+
+.list-rail {
+	position: absolute;
+	top: 14px;
+	right: 8px;
+	bottom: 14px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	width: 22px;
+	overflow: hidden;
+	font-size: 13px;
+	line-height: 17px;
+	text-align: center;
+	color: #4a4a4a;
+	cursor: ns-resize;
+	touch-action: none;
+	user-select: none;
+}
+
+.list-rail i {
+	font-style: normal;
+}
+
+.list-rail .lit {
+	color: var(--accent);
 }
 
 .social-icons {
@@ -241,6 +343,10 @@ a:focus-visible {
 	/* Taller to tap, and narrow enough for one row on small phones. */
 	.category-row button {
 		padding: 12px clamp(4px, 9vw - 24px, 10px);
+	}
+
+	.project-list {
+		max-height: 330px;
 	}
 
 	.project-list li {

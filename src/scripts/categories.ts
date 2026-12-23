@@ -2,8 +2,8 @@
 // category. The chosen one is up in the caption, so its place in the line holds bits.
 // Until one is chosen the page is at HOME, which has a drawing but no projects.
 import { CATEGORIES, HOME, HOME_CAPTION, toBits } from '../lib/categories';
-import { PROJECTS } from '../lib/projects';
 import { decodeText } from './decode-text';
+import { showProjects } from './project-list';
 import { SCENES } from './scenes/scenes';
 import { Stage } from './scenes/stage';
 
@@ -12,7 +12,6 @@ const nameCategory = document.getElementById('name-category') as HTMLElement;
 const caption = document.getElementById('category') as HTMLElement;
 const status = document.getElementById('category-status') as HTMLElement;
 const slots = Array.from(document.querySelectorAll<HTMLButtonElement>('#category-index button'));
-const lists = Array.from(document.querySelectorAll<HTMLElement>('.project-list'));
 
 // Shown on screen so people know the arrow keys work.
 const arrows = [
@@ -22,13 +21,6 @@ const arrows = [
 
 let index = HOME;
 let stage: Stage | null = null;
-
-// Each element has at most one text animation running.
-const running = new Map<HTMLElement, () => void>();
-function decode(el: HTMLElement, text: string): void {
-	running.get(el)?.();
-	running.set(el, decodeText(el, text));
-}
 
 /** Called once the home content is on screen, so the first drawing builds in view. */
 export function startCategories(): void {
@@ -44,20 +36,8 @@ function describe(): void {
 function press(i: number, chosen: boolean): void {
 	if (i === HOME) return;
 	const { short } = CATEGORIES[i];
-	decode(slots[i], chosen ? toBits(short) : short);
+	decodeText(slots[i], chosen ? toBits(short) : short);
 	slots[i].setAttribute('aria-pressed', String(chosen));
-}
-
-/** Swap the project list; each name decodes out of the one that was in its row. */
-function showProjects(from: number, to: number): void {
-	const names = (i: number) => Array.from(lists[i]?.querySelectorAll<HTMLElement>('.project-name') ?? []);
-	const old = names(from).map((el) => el.textContent ?? '');
-	names(to).forEach((el, row) => {
-		el.textContent = old[row] ?? '';
-		decode(el, PROJECTS[to][row].name);
-	});
-	lists[from]?.classList.remove('shown');
-	lists[to]?.classList.add('shown');
 }
 
 function select(i: number): void {
@@ -65,10 +45,10 @@ function select(i: number): void {
 	const category = i === HOME ? null : CATEGORIES[i];
 	press(index, false);
 	press(i, true);
-	decode(caption, category?.name ?? HOME_CAPTION);
-	decode(nameCategory, category ? `.${category.short}` : '');
+	decodeText(caption, category?.name ?? HOME_CAPTION);
+	decodeText(nameCategory, category ? `.${category.short}` : '');
 	status.textContent = category?.name ?? 'No category';
-	showProjects(index, i);
+	showProjects(i);
 	stage.go(i);
 	index = i;
 	describe();
@@ -85,9 +65,9 @@ function move(step: number): void {
 slots.forEach((el, i) => el.addEventListener('click', () => select(i === index ? HOME : i)));
 for (const { el, step } of arrows) el.addEventListener('click', () => move(step));
 
-// A clicked button keeps focus, and the next arrow key would outline it. Presses from the
-// keyboard have no click count, so those keep their focus and outline.
-for (const el of [...slots, ...arrows.map((a) => a.el)]) el.addEventListener('click', (e) => e.detail && el.blur());
+// Something clicked keeps focus, and the next key would outline it. Presses from the keyboard
+// have no click count, so those keep their focus and outline.
+addEventListener('click', (e) => e.detail && (document.activeElement as HTMLElement).blur());
 
 addEventListener('keydown', (e) => {
 	if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;

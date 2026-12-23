@@ -1,12 +1,14 @@
-/** Text turns to bits, then settles into the new word from left to right. Returns a cancel function. */
-export function decodeText(el: HTMLElement, text: string): () => void {
+const running = new WeakMap<HTMLElement, number>(); // the next frame of each element's animation
+
+/** Text turns to bits, then settles into the new word from left to right. Replaces any animation the element is in. */
+export function decodeText(el: HTMLElement, text: string): void {
+	cancelAnimationFrame(running.get(el) ?? 0);
 	if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
 		el.textContent = text;
-		return () => {};
+		return;
 	}
 	const from = el.textContent ?? '';
 	const start = performance.now();
-	let frame = 0;
 
 	const step = (now: number) => {
 		const u = Math.max(0, (now - start) / 650);
@@ -24,8 +26,7 @@ export function decodeText(el: HTMLElement, text: string): () => void {
 			else out += Math.random() < 0.5 ? '0' : '1';
 		}
 		el.textContent = out;
-		frame = requestAnimationFrame(step);
+		running.set(el, requestAnimationFrame(step));
 	};
-	frame = requestAnimationFrame(step);
-	return () => cancelAnimationFrame(frame);
+	running.set(el, requestAnimationFrame(step));
 }

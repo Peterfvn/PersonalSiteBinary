@@ -45,9 +45,9 @@ const NAME = 'Peterfvn';
 						<button type="button" class="arrow" id="arrow-right" aria-label="Next category" aria-keyshortcuts="ArrowRight">[→]</button>
 					</div>
 				</nav>
-				<div class="after projects">
-					{PROJECTS.map((list) => (
-						<ul class="project-list">
+				<div class="after projects" id="projects">
+					{PROJECTS.map((list, i) => (
+						<ul class="project-list" aria-label={`${CATEGORIES[i].name} projects`}>
 							{list.map((p) => (
 								<li>
 									{p.repo
@@ -58,6 +58,10 @@ const NAME = 'Peterfvn';
 							))}
 						</ul>
 					))}
+					<div class="list-outline" id="list-outline"></div>
+					<p class="list-total" id="list-total"></p>
+					<div class="list-rail" id="list-rail" aria-hidden="true"></div>
+					<button type="button" class="list-more" id="list-more"></button>
 				</div>
 			</div>
 		</main>
