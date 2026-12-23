@@ -1,4 +1,5 @@
 // The drawings, each a list of line segments that changes with time.
+import { HOME } from '../../lib/categories';
 import { code } from './code';
 import { H, TAU, W, X, Y, clamp, disc, dot, ease, path, ramp, ring, rotate, seg, type Pt, type Scene, type Seg } from './draw';
 
@@ -196,6 +197,14 @@ export const SCENES: Scene[] = [
 			];
 		},
 	},
-	// Home is one of these, picked on each load.
-	Math.random() < 0.5 ? { label: 'a spinning donut made of zeros and ones', segs: donut } : code,
+	pickHome(),
 ];
+
+/** Home is the donut or the code, picked again each time the page goes back to it. */
+export function changeHome(): void {
+	SCENES[HOME] = pickHome();
+}
+
+function pickHome(): Scene {
+	return Math.random() < 0.5 ? { label: 'a spinning donut made of zeros and ones', segs: donut } : code;
+}

@@ -4,7 +4,7 @@
 import { CATEGORIES, HOME, HOME_CAPTION, toBits } from '../lib/categories';
 import { decodeText } from './decode-text';
 import { showProjects } from './project-list';
-import { SCENES } from './scenes/scenes';
+import { SCENES, changeHome } from './scenes/scenes';
 import { Stage } from './scenes/stage';
 
 const canvas = document.getElementById('scene') as HTMLCanvasElement;
@@ -49,6 +49,7 @@ function select(i: number): void {
 	decodeText(nameCategory, category ? `.${category.short}` : '');
 	status.textContent = category?.name ?? 'No category';
 	showProjects(i);
+	if (i === HOME) changeHome();
 	stage.go(i);
 	index = i;
 	describe();
