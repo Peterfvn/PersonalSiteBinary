@@ -51,7 +51,7 @@ const NAME = 'Peterfvn';
 							{list.map((p) => (
 								<li>
 									{p.repo
-										? <a href={`${GITHUB}/${p.repo}`} aria-label={`${p.name} on GitHub`}><span class="project-name">{p.name}</span><span class="out" aria-hidden="true"> ↗</span></a>
+										? <a href={`https://github.com/${p.repo}`} aria-label={`${p.name} on GitHub`}><span class="project-name">{p.name}</span><span class="out" aria-hidden="true"> ↗</span></a>
 										: <span class="project-name">{p.name}</span>}
 									<span class="project-line">{p.line}</span>
 								</li>
