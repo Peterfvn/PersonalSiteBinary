@@ -1,46 +1,9 @@
-// The category drawings, each a list of line segments that changes with time.
-
-export const W = 680;
-export const H = 300;
-
-export interface Seg {
-	x1: number; y1: number; x2: number; y2: number;
-	w: number; // line width
-	a: number; // opacity
-}
-export type Ctx = CanvasRenderingContext2D;
-
-interface Scene {
-	label: string;
-	// t is in seconds since the drawing appeared.
-	segs(t: number): Seg[];
-	over?(g: Ctx, t: number): void; // accent effects on top
-	rest?: number; // the t when the drawing is complete, if it builds itself up
-}
-
-export const clamp = (u: number) => Math.max(0, Math.min(1, u));
-const ramp = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
-const ease = (u: number) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
-const seg = (x1: number, y1: number, x2: number, y2: number, w: number, a = 1): Seg => ({ x1, y1, x2, y2, w, a });
-// A filled dot is a tiny line with round caps.
-const dot = (x: number, y: number, r: number) => seg(x, y, x + 0.01, y, r * 2);
-const ring = (x: number, y: number, r: number, w: number, n: number, a = 1) =>
-	Array.from({ length: n }, (_, i) => {
-		const p = (i / n) * Math.PI * 2;
-		const q = ((i + 1) / n) * Math.PI * 2;
-		return seg(x + r * Math.cos(p), y + r * Math.sin(p), x + r * Math.cos(q), y + r * Math.sin(q), w, a);
-	});
-const disc = (g: Ctx, x: number, y: number, r: number) => {
-	g.beginPath();
-	g.arc(x, y, r, 0, 7);
-	g.fill();
-};
-// Chip and tree are authored in a 200x120 sketch space.
-const X = (x: number) => 100 + x * 2.4;
-const Y = (y: number) => 6 + y * 2.4;
+// The drawings, each a list of line segments that changes with time.
+import { HOME } from '../../lib/categories';
+import { code } from './code';
+import { H, TAU, W, X, Y, clamp, disc, dot, ease, path, ramp, ring, rotate, seg, type Pt, type Scene, type Seg } from './draw';
 
 // --- Hardware: chip with traces -------------------------------------
-type Pt = [number, number];
 const traces: Pt[][] = [-10, 0, 10].flatMap((o): Pt[][] => [
 	[[100 + o, 42], [100 + o, 32], [100 + o * 3, 18]],
 	[[100 + o, 78], [100 + o, 88], [100 + o * 3, 102]],
@@ -65,10 +28,7 @@ const rect = (x: number, y: number, s: number, w: number) => {
 const chip: Seg[] = [
 	...rect(82, 42, 36, 3.1),
 	...rect(90, 50, 20, 1.7),
-	...traces.flatMap((p) => [
-		...p.slice(1).map((q, i) => seg(p[i][0], p[i][1], q[0], q[1], 2)),
-		...ring(...p[p.length - 1], 5.8, 2, 14),
-	]),
+	...traces.flatMap((p) => [...path(p, 2), ...ring(...p[p.length - 1], 5.8, 2, 14)]),
 ];
 
 // --- Systems: 4D hypercube ------------------------------------------
@@ -81,12 +41,11 @@ const grown = (t: number, dim: number) => ease(ramp(t, STEP_START + dim * STEP, 
 function cube(t: number): Pt[] {
 	const turning = Math.max(0, t - BUILT);
 	const angle = 0.45 * (turning < 1 ? turning ** 2 / 2 : turning - 0.5); // ease into the rotation
-	const rot = (p: number, q: number, r: number): Pt => [p * Math.cos(r) - q * Math.sin(r), p * Math.sin(r) + q * Math.cos(r)];
 	return Array.from({ length: 16 }, (_, i): Pt => {
 		let [x, y, z, w] = [0, 1, 2, 3].map((j): number => ((i >> j) & 1 ? 1 : -1) * grown(t, j));
-		[x, w] = rot(x, w, angle);
-		[y, z] = rot(y, z, 0.42);
-		[x, z] = rot(x, z, 0.55);
+		[x, w] = rotate(x, w, angle);
+		[y, z] = rotate(y, z, 0.42);
+		[x, z] = rotate(x, z, 0.55);
 		const k4 = 3 / (3 - w * 0.9);
 		const k3 = 5 / (5 - z * k4);
 		return [W / 2 + x * k4 * k3 * 46, H / 2 + y * k4 * k3 * 46];
@@ -130,6 +89,32 @@ const edges = layers.slice(0, 3).flatMap((lay, i) =>
 	),
 );
 const droppable = layers.slice(0, 3).flatMap((lay, i) => lay.map((_, j) => i * 10 + j));
+
+// --- Home: donut of bits --------------------------------------------
+function donut(t: number): Seg[] {
+	const turn = (x: number, y: number, z: number) => {
+		[y, z] = rotate(y, z, 1 + t * 0.5);
+		return [...rotate(x, y, t * 0.3), z];
+	};
+	const out: Seg[] = [];
+	for (let i = 0; i < 46; i++)
+		for (let j = 0; j < 20; j++) {
+			const u = (i / 46) * TAU;
+			const v = (j / 20) * TAU;
+			const [, ny, nz] = turn(Math.cos(v) * Math.cos(u), Math.cos(v) * Math.sin(u), Math.sin(v));
+			if (nz > 0.05) continue; // on the far side
+			const r = 2 + 0.85 * Math.cos(v);
+			const [px, py, pz] = turn(r * Math.cos(u), r * Math.sin(u), 0.85 * Math.sin(v));
+			const k = 330 / (8 + pz);
+			const x = W / 2 + px * k;
+			const y = H / 2 + py * k;
+			const h = k / 12; // half the height of a bit
+			const lit = 0.2 + 0.8 * clamp((-nz - ny * 0.7) / 1.2);
+			if (i % 3 === 1) out.push(seg(x, y - h, x, y + h, 1.8, lit)); // a 1
+			else out.push(...ring(x, y, h, 1.5, 6, lit, h * 0.6)); // a 0
+		}
+	return out;
+}
 
 export const SCENES: Scene[] = [
 	{
@@ -212,16 +197,14 @@ export const SCENES: Scene[] = [
 			];
 		},
 	},
+	pickHome(),
 ];
 
-export function drawSegs(g: Ctx, segs: Seg[]): void {
-	for (const s of segs) {
-		g.globalAlpha = s.a;
-		g.lineWidth = s.w;
-		g.beginPath();
-		g.moveTo(s.x1, s.y1);
-		g.lineTo(s.x2, s.y2);
-		g.stroke();
-	}
-	g.globalAlpha = 1;
+/** Home is the donut or the code, picked again each time the page goes back to it. */
+export function changeHome(): void {
+	SCENES[HOME] = pickHome();
+}
+
+function pickHome(): Scene {
+	return Math.random() < 0.5 ? { label: 'a spinning donut made of zeros and ones', segs: donut } : code;
 }

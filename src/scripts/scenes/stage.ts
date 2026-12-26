@@ -1,6 +1,7 @@
 // Shows one drawing and decodes it into another: the old one turns to bits from the
 // center out, and the bits settle into the new one.
-import { SCENES, W, H, clamp, drawSegs, type Ctx, type Seg } from './scenes';
+import { W, H, clamp, drawSegs, type Ctx, type Seg } from './draw';
+import { SCENES } from './scenes';
 
 const CELL = 5; // one bit covers a 5x5 cell of the drawing
 const S = 2; // offscreen supersampling
